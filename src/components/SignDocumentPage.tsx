@@ -3,7 +3,6 @@ import { getDocument, PDFDocumentProxy, GlobalWorkerOptions } from "pdfjs-dist";
 import { PDFDocument } from "pdf-lib";
 import SignaturePadWrapper from "./SignaturePadWrapper"; // Import the standalone component
 
-
 import pdfjsWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
 // Configure PDF.js to use the worker
@@ -25,9 +24,13 @@ const SignDocumentPage: Component<SignDocumentPageProps> = (props) => {
   const [pdfDoc, setPdfDoc] = createSignal<PDFDocumentProxy | null>(null);
   const [currentPage, setCurrentPage] = createSignal(1);
   const [totalPages, setTotalPages] = createSignal(0);
-  const [selectedArea, setSelectedArea] = createSignal<SelectedArea | null>(null);
+  const [selectedArea, setSelectedArea] = createSignal<SelectedArea | null>(
+    null
+  );
   const [showSignaturePad, setShowSignaturePad] = createSignal(false);
-  const [signedPdfBytes, setSignedPdfBytes] = createSignal<Uint8Array | undefined>(undefined);
+  const [signedPdfBytes, setSignedPdfBytes] = createSignal<
+    Uint8Array | undefined
+  >(undefined);
 
   onMount(() => {
     if (props.file) {
@@ -60,7 +63,9 @@ const SignDocumentPage: Component<SignDocumentPageProps> = (props) => {
     const scale = 1.5;
     const viewport = page.getViewport({ scale: scale });
     const canvas = document.getElementById("pdf-canvas")! as HTMLCanvasElement;
-    const overlayCanvas = document.getElementById("overlay-canvas") as HTMLCanvasElement;
+    const overlayCanvas = document.getElementById(
+      "overlay-canvas"
+    ) as HTMLCanvasElement;
     const context = canvas.getContext("2d");
     const overlayContext = overlayCanvas.getContext("2d");
 
@@ -77,18 +82,26 @@ const SignDocumentPage: Component<SignDocumentPageProps> = (props) => {
     overlayCanvas.onmousedown = (event) => {
       const rect = overlayCanvas.getBoundingClientRect();
       startX = (event.clientX - rect.left) * (overlayCanvas.width / rect.width);
-      startY = (event.clientY - rect.top) * (overlayCanvas.height / rect.height);
+      startY =
+        (event.clientY - rect.top) * (overlayCanvas.height / rect.height);
       isSelecting = true;
     };
 
     overlayCanvas.onmousemove = (event) => {
       if (!isSelecting) return;
       const rect = overlayCanvas.getBoundingClientRect();
-      const currentX = (event.clientX - rect.left) * (overlayCanvas.width / rect.width);
-      const currentY = (event.clientY - rect.top) * (overlayCanvas.height / rect.height);
+      const currentX =
+        (event.clientX - rect.left) * (overlayCanvas.width / rect.width);
+      const currentY =
+        (event.clientY - rect.top) * (overlayCanvas.height / rect.height);
 
       // Clear the previous rectangle
-      overlayContext!.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+      overlayContext!.clearRect(
+        0,
+        0,
+        overlayCanvas.width,
+        overlayCanvas.height
+      );
 
       // Draw the new rectangle
       overlayContext!.strokeStyle = "black";
@@ -104,8 +117,10 @@ const SignDocumentPage: Component<SignDocumentPageProps> = (props) => {
     overlayCanvas.onmouseup = (event) => {
       isSelecting = false;
       const rect = overlayCanvas.getBoundingClientRect();
-      const endX = (event.clientX - rect.left) * (overlayCanvas.width / rect.width);
-      const endY = (event.clientY - rect.top) * (overlayCanvas.height / rect.height);
+      const endX =
+        (event.clientX - rect.left) * (overlayCanvas.width / rect.width);
+      const endY =
+        (event.clientY - rect.top) * (overlayCanvas.height / rect.height);
       setSelectedArea({
         x: Math.min(startX, endX),
         y: Math.min(startY, endY),
@@ -123,11 +138,13 @@ const SignDocumentPage: Component<SignDocumentPageProps> = (props) => {
   };
 
   const handleSignature = (signatureDataURL: string) => {
-    const overlayCanvas = document.getElementById("overlay-canvas") as HTMLCanvasElement;
+    const overlayCanvas = document.getElementById(
+      "overlay-canvas"
+    ) as HTMLCanvasElement;
     const overlayContext = overlayCanvas.getContext("2d");
 
     // Clear previous drawings
-    overlayContext!.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+    //overlayContext!.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
 
     // Draw the signature on the overlay canvas
     const img = new Image();
@@ -144,16 +161,12 @@ const SignDocumentPage: Component<SignDocumentPageProps> = (props) => {
       }
 
       // Calculate the position to center the image
-      const centerX = selectedArea()!.x + (selectedArea()!.width - drawWidth) / 2;
-      const centerY = selectedArea()!.y + (selectedArea()!.height - drawHeight) / 2;
+      const centerX =
+        selectedArea()!.x + (selectedArea()!.width - drawWidth) / 2;
+      const centerY =
+        selectedArea()!.y + (selectedArea()!.height - drawHeight) / 2;
 
-      overlayContext!.drawImage(
-        img,
-        centerX,
-        centerY,
-        drawWidth,
-        drawHeight,
-      );
+      overlayContext!.drawImage(img, centerX, centerY, drawWidth, drawHeight);
     };
 
     setShowSignaturePad(false);
@@ -168,21 +181,37 @@ const SignDocumentPage: Component<SignDocumentPageProps> = (props) => {
     const pageToEdit = pdfToEdit.getPage(currentPage() - 1);
     const pngImage = await pdfToEdit.embedPng(signatureDataURL);
 
-    // Use the selected area's width and height to determine the size of the signature
-    const { width: imageWidth, height: imageHeight } = pngImage.size();
-    const scalingFactor = Math.min(
-      selectedArea()!.width / imageWidth,
-      selectedArea()!.height / imageHeight
-    );
+    const trimmedWidth = pngImage.width;
+    const trimmedHeight = pngImage.height;
 
-    const width = imageWidth * scalingFactor;
-    const height = imageHeight * scalingFactor;
+    // Account for scaling factor
+    const scale = 1.5;
 
-    pageToEdit?.drawImage(pngImage, {
-      x: selectedArea()?.x,
-      y: selectedArea()?.y,
-      width,
-      height,
+    // Calculate scale factor based on the trimmed signature size and selected area
+    const scaleX = selectedArea()!.width / scale / trimmedWidth;
+    const scaleY = selectedArea()!.height / scale / trimmedHeight;
+    const scaleFactor = Math.min(scaleX, scaleY);
+
+    // Calculate the new dimensions for the signature
+    const drawWidth = trimmedWidth * scaleFactor;
+    const drawHeight = trimmedHeight * scaleFactor;
+
+    // Adjust for the PDF's coordinate system (bottom-left origin)
+    const pageHeight = pageToEdit.getHeight();
+    const adjustedX = selectedArea()!.x / scale;
+    const adjustedY = pageHeight - (selectedArea()!.y / scale + drawHeight);
+
+    // Center the signature within the selected area
+    const centerX = adjustedX + (selectedArea()!.width / scale - drawWidth) / 2;
+    const centerY =
+      adjustedY + (selectedArea()!.height / scale - drawHeight) / 2;
+
+    // Draw the image in the adjusted position
+    pageToEdit.drawImage(pngImage, {
+      x: centerX,
+      y: centerY,
+      width: drawWidth,
+      height: drawHeight,
     });
 
     const pdfBytes = await pdfToEdit.save();
@@ -203,17 +232,28 @@ const SignDocumentPage: Component<SignDocumentPageProps> = (props) => {
         <button onClick={props.onClose}>Close</button>
         <button onClick={() => goToPage(1)}>First</button>
         <button onClick={() => goToPage(currentPage() - 1)}>Previous</button>
-        <span>Page {currentPage()} of {totalPages()}</span>
+        <span>
+          Page {currentPage()} of {totalPages()}
+        </span>
         <button onClick={() => goToPage(currentPage() + 1)}>Next</button>
         <button onClick={() => goToPage(totalPages())}>Last</button>
-        <button onClick={downloadSignedPdf} disabled={!signedPdfBytes()}>Download Signed PDF</button>
+        <button onClick={downloadSignedPdf} disabled={!signedPdfBytes()}>
+          Download Signed PDF
+        </button>
       </div>
       <div class="pdf-container">
         <canvas id="pdf-canvas"></canvas>
-        <canvas id="overlay-canvas" style="position: absolute; top: 0; left: 0;"></canvas>
+        <canvas
+          id="overlay-canvas"
+          style="position: absolute; top: 0; left: 0;"
+        ></canvas>
       </div>
       {showSignaturePad() && (
-        <SignaturePadWrapper onSave={handleSignature} />
+        <SignaturePadWrapper
+          onSave={handleSignature}
+          height={selectedArea()!.height}
+          width={selectedArea()!.width}
+        />
       )}
     </div>
   );
