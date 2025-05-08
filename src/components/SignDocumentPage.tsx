@@ -10,6 +10,7 @@ GlobalWorkerOptions.workerSrc = pdfjsWorker;
 
 interface SignDocumentPageProps {
   file: File | null;
+  originalFilename: string;
   onClose: () => void;
 }
 
@@ -31,6 +32,7 @@ const SignDocumentPage: Component<SignDocumentPageProps> = (props) => {
   const [signedPdfBytes, setSignedPdfBytes] = createSignal<
     Uint8Array | undefined
   >(undefined);
+  const [originalFilename, setOriginalFilename] = createSignal<string>("");
 
   onMount(() => {
     if (props.file) {
@@ -41,6 +43,9 @@ const SignDocumentPage: Component<SignDocumentPageProps> = (props) => {
         }
       };
       reader.readAsArrayBuffer(props.file);
+    }
+    if (props.originalFilename) {
+      setOriginalFilename(props.originalFilename);
     }
   });
 
@@ -219,10 +224,11 @@ const SignDocumentPage: Component<SignDocumentPageProps> = (props) => {
   };
 
   const downloadSignedPdf = () => {
+    const signedFilename = originalFilename().replace(/\.pdf$/i, "-signed.pdf");
     const blob = new Blob([signedPdfBytes()!], { type: "application/pdf" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.download = "signed-document.pdf";
+    link.download = signedFilename;
     link.click();
   };
 

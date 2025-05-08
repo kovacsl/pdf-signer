@@ -1,9 +1,8 @@
 import { Component, createSignal, onMount, onCleanup } from "solid-js";
 import SignaturePad from "signature_pad";
-// @ts-ignore
-import trimCanvas from 'trim-canvas';
 
 import "./SignaturePadWrapper.scss";
+import trimCanvas from "../helpers/trim-canvas";
 
 interface SignaturePadWrapper {
   onSave: (dataUrl: string) => void;
@@ -17,7 +16,7 @@ const SignaturePadWrapper: Component<SignaturePadWrapper> = (props) => {
   const [signaturePad, setSignaturePad] = createSignal<SignaturePad | null>(null);
 
   onMount(() => {
-    const sigPad = new SignaturePad(canvasRef);
+    const sigPad = new SignaturePad(canvasRef!);
     sigPad.penColor = "#00c8fe";
     setSignaturePad(sigPad);
   });
@@ -28,7 +27,7 @@ const SignaturePadWrapper: Component<SignaturePadWrapper> = (props) => {
 
   const handleSave = () => {
     if (signaturePad()) {
-      const dataUrl = trimCanvas(canvasRef).toDataURL("image/png");
+      const dataUrl = trimCanvas(canvasRef!).toDataURL("image/png");
       props.onSave(dataUrl);
     }
   };

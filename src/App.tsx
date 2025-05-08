@@ -1,29 +1,19 @@
-import { Component, createSignal, onMount, useRef } from "solid-js";
+import { Component, createSignal } from "solid-js";
 import SignDocumentPage from "./components/SignDocumentPage";
 
 const App: Component = () => {
   const [showViewer, setShowViewer] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
   const [file, setFile] = createSignal<File | null>(null);
+  const [originalFilename, setOriginalFilename] = createSignal<string>("");
 
   let ref: HTMLInputElement | undefined;
-
-  onMount(() => {
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/service-worker.js").then(
-        (registration) => {
-          console.log("Service Worker registered with scope:", registration.scope);
-        },
-        (err) => {
-          console.log("Service Worker registration failed:", err);
-        }
-      );
-    }
-  });
 
   const handleUpload = (event: Event) => {
     const uploadedFile = (event.target as HTMLInputElement).files?.[0];
     if (!uploadedFile) return;
+
+    setOriginalFilename(uploadedFile.name);
 
     if (navigator.serviceWorker.controller) {
       navigator.serviceWorker.controller.postMessage({
@@ -72,7 +62,7 @@ const App: Component = () => {
       </div>
       {showViewer() && (
         <div class="overlay">
-          <SignDocumentPage file={file()} onClose={handleCloseViewer} />
+          <SignDocumentPage file={file()} onClose={handleCloseViewer} originalFilename={originalFilename()} />
         </div>
       )}
     </div>
